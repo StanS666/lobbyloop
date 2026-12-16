@@ -1,0 +1,26 @@
+name: "Bug report · 使用问题"
+description: "Report a reproducible problem with playback, scheduling or deployment."
+body:
+  - type: markdown
+    attributes:
+      value: "Use sample data only. 请移除隐私信息。 [Report security issues privately](https://github.com/cao-alter/lobbyloop/security/advisories/new)."
+  - type: input
+    id: environment
+    attributes:
+      label: "Versions and environment · 版本及环境"
+      placeholder: "Player 1.2.2, Android TV 14 emulator, server 1.2.2, Compose"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce · 复现步骤"
+      description: "For schedules, include a sample time window, weekday and time zone."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "Expected and actual behavior · 预期与实际结果"
+    validations:
+      required: true

@@ -1,0 +1,17 @@
+name: "Feature request · 功能建议"
+description: "Describe an improvement for people running a display."
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: "What are you trying to do? · 使用场景"
+      description: "Use generic names. Leave out private media and network details."
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "What would a good result look like? · 希望实现的效果"
+      placeholder: "For example, tell me which screens have not synced a new playlist yet."
+    validations:
+      required: true

@@ -3,21 +3,42 @@
 [![Build and test](https://github.com/cao-alter/lobbyloop/actions/workflows/build.yml/badge.svg)](https://github.com/cao-alter/lobbyloop/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18775f)](LICENSE)
 
-Self-hosted digital signage for Android TV. Upload images and videos in a web dashboard, choose which screens should play them, and schedule a campaign to take over the daily rotation. The player caches media and evaluates the schedule locally when the server is offline.
+[中文使用指南](README.zh-CN.md) · [Latest source release](https://github.com/cao-alter/lobbyloop/releases/latest) · [Playback test](docs/playback.md) · [Roadmap](ROADMAP.md)
 
-网页后台和电视播放器均使用简体中文。后台使用 FastAPI 和 SQLite，可在一台电脑或 NAS 上运行。适合先用模拟电视试播，再接入局域网中的 Android TV。
+**Run a lobby display from a browser, even when the TV occasionally loses its connection.** LobbyLoop pairs a self-hosted dashboard with a Kotlin player for Android TV. Upload images and videos, assign them to screens, and schedule a special event without editing the daily rotation.
 
-| 01 · Open studio | 02 · Design talks |
+网页后台排期，Android TV 自动轮播。断网后，电视仍会按已同步的排期播放缓存素材。后台与播放器界面均为简体中文。
+
+| Web dashboard · 素材库 | Android TV · 播放画面 |
 | --- | --- |
-| ![First scheduled slide on Android TV](docs/open-studio.png) | ![Second scheduled slide on Android TV](docs/design-talks.png) |
+| [![Media library with two sample slides](docs/dashboard.png)](docs/dashboard.png) | [![Open studio slide playing on the Android TV emulator](docs/open-studio.png)](docs/open-studio.png) |
 
-These frames were captured on an Android TV 14 emulator with a three-second rotation. [See the offline playback test](docs/playback.md), or download the two images above to try the same playlist.
+The gallery playlist above uses two sample slides: [Open studio](docs/open-studio.png) and [Design talks](docs/design-talks.png). [View the schedule editor](docs/playlist.png) or [see the offline restart test](docs/playback.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+    Web[Browser dashboard] -->|Media and schedules| API[FastAPI]
+    API <--> DB[(SQLite and media files)]
+    API -->|Playlist and media| TV[Android TV]
+    TV -->|Heartbeat| API
+    TV <--> Cache[(Local cache)]
+```
+
+- **Normal operation:** each player requests its own playlist, downloads missing files, verifies their SHA-256 hashes and reports playback status. The dashboard shows the last heartbeat.
+- **Special events:** an active exclusive playlist takes precedence. When its last eligible item expires, the daily rotation returns automatically.
+- **Offline:** the TV evaluates the last synced schedule using the server's time zone. Cached files remain available after a restart. New uploads and remote commands need a connection.
+
+The [server scheduler](backend/app/schedule.py) and [player policy](android/app/src/main/java/org/lobbyloop/player/PlaylistPolicy.kt) share the same date, weekday and time-window rules.
 
 ## Try it without a TV / 无电视试跑
 
-From the repository root, use Python 3.12 and a POSIX shell. Install FFmpeg and FFprobe for thumbnails and media metadata.
+Use Python 3.12, OpenSSL and a POSIX shell. Install FFmpeg and FFprobe for thumbnails and media metadata. Run this on a development machine with port `8780` available.
 
 ```sh
+git clone https://github.com/cao-alter/lobbyloop.git
+cd lobbyloop
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r backend/requirements-dev.txt
@@ -25,24 +46,25 @@ python -m pytest -q
 export ADMIN_PASSWORD="$(openssl rand -hex 24)"
 export TV_API_TOKEN="$(openssl rand -hex 24)"
 export DATA_DIR="$(mktemp -d)"
-PYTHONPATH=backend python -m app &
+HOST=127.0.0.1 PORT=8780 SCHEDULER_ENABLED=0 PYTHONPATH=backend python -m app &
 server_pid=$!
 ```
 
-When the server is ready, run these commands **in the same shell**. The smoke test creates a playlist on `main`, downloads a sample image, sends a heartbeat, and requests a blackout and resume. Use it only with a disposable instance. To browse the dashboard before stopping the server, open `http://127.0.0.1:8780` and sign in using the generated `ADMIN_PASSWORD`.
+Once Uvicorn reports that it is listening, run the smoke test **in the same shell**. This test writes to the default screen and requests a blackout and resume, so use only the disposable instance above.
 
 ```sh
 BASE_URL=http://127.0.0.1:8780 python scripts/smoke.py
-kill "$server_pid"
 ```
+
+A successful run ends with `冒烟测试通过`. It exercises login, uploads, scheduling, a simulated TV download, a heartbeat and blackout acknowledgement. To view the dashboard, open `http://127.0.0.1:8780` and sign in using the generated `ADMIN_PASSWORD`. Run `kill "$server_pid"` when finished.
 
 ## Deploy the dashboard / 部署后台
 
-1. Copy `.env.example` to `.env`. Set `ADMIN_PASSWORD` and `TV_API_TOKEN` to **different** random strings. Run `openssl rand -hex 24` twice to generate them. Keep `.env` private.
+1. From a checkout of this repository, copy `.env.example` to `.env`. Set `ADMIN_PASSWORD` and `TV_API_TOKEN` to **different** random strings. Run `openssl rand -hex 24` twice to generate them. Keep `.env` private.
 2. For local access, leave `BIND_ADDRESS=127.0.0.1`. For TV access, set it to the server’s IP on a trusted LAN. Set `TZ` to the desired scheduling time zone.
 3. Run `docker compose up --build --wait`. Visit `http://127.0.0.1:8780` for local mode, or use the configured address and port. Sign in with `ADMIN_PASSWORD`. The named volume `lobbyloop-data` holds the database, uploads and any ADB authorizations. `docker compose down` stops the service and preserves this volume.
 
-**第一次播放：** 打开「素材」上传一张横图，在「排期」新建并启用一份排期，勾选默认屏幕 `main`，加入图片并保存。日期和时段留空即可全天播放。给活动建立另一份排期，设置日期并勾选「独占」，有活动内容可播时就会替换日常轮播。
+**First playlist:** open **素材** (Media) and upload both sample images. In **排期** (Playlists), create a playlist, check **启用** (Enabled) and **默认屏幕** (`main`), then select **保存排期** (Save). Use **加入排期** to add each image. Set each duration to three seconds and click **保存这条** on each item. Leave dates and time windows empty for all-day playback.
 
 ## Android TV
 
@@ -55,13 +77,19 @@ cd android
 
 Install `app/build/outputs/apk/debug/app-debug.apk` on a test TV (Android 7.0+). The application ID is `org.lobbyloop.player`. Debug builds use the developer’s local signing key. Release builds are unsigned; keep private signing material outside this repository.
 
-在电视上输入服务器的局域网地址（含协议和端口）、屏幕编号 `main` 和 `TV_API_TOKEN`，点击「测试连接」后保存。按菜单键或连续按五次方向上键可重新打开设置。先完成一次同步，再测试离线轮播。
+On the TV, enter the server URL including the port, screen ID `main`, and `TV_API_TOKEN`. Select **测试连接** (Test connection), then **保存并返回** (Save and return). Press Menu or press Up five times in quick succession to reopen settings.
 
 For an Android TV emulator, run `adb reverse tcp:8780 tcp:8780` with the emulator as the only connected device. Enter `http://127.0.0.1:8780` in the player. A physical TV on the LAN needs the server’s actual address instead.
 
 To test offline playback, schedule two images for three seconds each. Wait for both to appear, then disconnect the player from the server. Both images should keep alternating. The offline banner should disappear after eight seconds, even when a slide changes. Reconnect and check that the next successful sync updates the dashboard heartbeat. See [the playback checks](docs/playback.md).
 
 Blackout hides content but may leave the panel powered. Hardware sleep and wake depend on the TV firmware, network and optional ADB, Wake-on-LAN or Xiaomi LAN support. Basic playback does not require remote power control.
+
+## Project status
+
+The [1.2.2 source release](CHANGELOG.md) passed 26 backend tests, eight player policy tests, the Android debug build and a fresh Docker Compose smoke test. [CI results](https://github.com/cao-alter/lobbyloop/actions/runs/49757514208) and the separate [Android TV 14 emulator check](docs/playback.md) cover different parts of the system.
+
+[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/cao-alter/lobbyloop/issues/new/choose) · [Report a security concern privately](SECURITY.md)
 
 ## License
 

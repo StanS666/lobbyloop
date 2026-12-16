@@ -1,0 +1,70 @@
+# LobbyLoop · 循环展播
+
+[English](README.md) · [下载源码](https://github.com/cao-alter/lobbyloop/releases/latest) · [版本记录](CHANGELOG.md) · [开发计划](ROADMAP.md)
+
+LobbyLoop 让门店或展厅的工作人员在浏览器里更新内容，电视按排期自动播放。平时轮播日常图片和视频，活动期间可以切换到专题内容。只要电视已经同步并缓存了素材，断网重启后也能继续播放。
+
+| 网页后台 · 素材库 | Android TV · 播放画面 |
+| --- | --- |
+| ![显示两张示例图的素材库](docs/dashboard.png) | ![模拟器上的开放日海报](docs/open-studio.png) |
+
+## 1. 在电脑或 NAS 启动后台
+
+准备好 Docker 和 Docker Compose v2。下载源码并解压，或者执行：
+
+```sh
+git clone https://github.com/cao-alter/lobbyloop.git
+cd lobbyloop
+cp .env.example .env
+```
+
+如果已解压源码，只需在项目根目录复制 `.env.example` 为 `.env`。已有配置时保留原文件。
+
+| 配置项 | 怎么填 |
+| --- | --- |
+| `ADMIN_PASSWORD` | 网页后台登录密码，仅供管理人员使用。 |
+| `TV_API_TOKEN` | 播放器访问令牌，在电视上填同一个值。请和管理密码分开设置。 |
+| `BIND_ADDRESS` | 默认 `127.0.0.1`，只允许本机访问。接入实体电视时，改为服务器在受信任局域网中的地址。 |
+| `HOST_PORT` | 默认 `8780`。修改后，网页和电视都要使用新端口。 |
+| `TZ` | 排期时区，默认 `Asia/Shanghai`。 |
+
+可执行两次 `openssl rand -hex 24`，分别生成管理密码和播放器令牌。保存 `.env` 后启动：
+
+```sh
+docker compose up --build --wait
+docker compose ps
+```
+
+本机试用时打开 `http://127.0.0.1:8780`。如果指定了局域网地址，请用该地址访问。数据库和素材保存在 `lobbyloop-data` 命名卷中。`docker compose down` 会停止服务并保留数据。
+
+## 2. 做一份能立即播放的排期
+
+1. 下载两张示例图：[开放日](docs/open-studio.png)、[设计讲座](docs/design-talks.png)。在后台「素材」中上传。
+2. 进入「排期」，新建一份排期，勾选「启用」和「默认屏幕」，点「保存排期」。
+3. 在「加入素材」中分别选两张图片，点击「加入排期」。两张图的停留秒数都填 `3`，每张分别点「保存这条」。日期、时段先留空。[查看排期页面截图](docs/playlist.png)
+4. 要在活动期间替换日常轮播，可另建一份排期，设置日期并勾选「独占」。只有专题中存在符合播放条件的内容时，日常轮播才会让位。
+
+## 3. 接入 Android TV
+
+当前发布的是源码。构建需要 JDK 17、Android SDK Platform 35、Build Tools 35.0.0 和 `ANDROID_HOME`。从项目根目录运行：
+
+```sh
+cd android
+./gradlew testDebugUnitTest assembleDebug
+```
+
+将 `app/build/outputs/apk/debug/app-debug.apk` 安装到 Android 7.0 或更高版本的测试电视。应用名为「循环展播」，包名 `org.lobbyloop.player`。调试版使用本机签名；正式部署请自行管理发布签名。
+
+在电视设置里填写服务器地址（含 `http://` 或 `https://` 及端口）、屏幕编号 `main` 和播放器令牌。点「测试连接」，应显示有两条内容。点「保存并返回」后，两张图会自动切换。需要重新进入设置时，按遥控器菜单键或连续按五次方向上键。
+
+没有实体电视时，可以先按[无电视试跑步骤](README.md#try-it-without-a-tv--无电视试跑)用 Python 模拟播放器。也可以使用 Android TV 模拟器；只连接一台模拟器时，执行 `adb reverse tcp:8780 tcp:8780`，播放器填写 `http://127.0.0.1:8780`。实体电视要填写服务器的局域网地址。
+
+## 4. 验证离线播放
+
+等两张图片都播放过一遍，再断开测试播放器与后台的连接。图片应继续轮播，离线提示约八秒后消失。恢复连接后，在「总览」检查心跳是否更新。[完整复测记录](docs/playback.md)
+
+离线期间，播放器按最近一次同步成功的排期和本地时钟工作。尚未下载的素材和新指令需要联网才能获取。应用内黑屏与硬件休眠是两件事；硬件唤醒依赖电视型号和系统支持，普通轮播不要求开启远程电源控制。
+
+## 参与项目
+
+[贡献指南](CONTRIBUTING.md) · [提交使用问题](https://github.com/cao-alter/lobbyloop/issues/new/choose) · [私下报告安全问题](SECURITY.md) · [MIT 许可证](LICENSE)
