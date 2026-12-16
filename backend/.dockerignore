@@ -1,6 +1,10 @@
-__pycache__
-.pytest_cache
-tests
-*.pyc
-.venv
-data
+*
+!requirements.txt
+!app/
+app/**
+!app/*.py
+!app/static/
+!app/static/*.html
+!app/static/*.css
+!app/static/*.js
+!app/static/*.svg

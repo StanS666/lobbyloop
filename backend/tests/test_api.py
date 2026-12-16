@@ -47,6 +47,13 @@ def test_health_and_login_gate(client):
     assert dashboard["screens"][0]["name"] == "默认屏幕"
 
 
+def test_login_accepts_utf8_passwords(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_PASSWORD", "展播-测试用密码")
+    assert client.post("/api/login", json={"password": "不正确"}, headers=HEADERS).status_code == 401
+    assert client.post("/api/login", json={"password": "展播-测试用密码"}, headers=HEADERS).status_code == 200
+    assert client.get("/api/dashboard").status_code == 200
+
+
 def test_rate_limit(client):
     for _ in range(12):
         response = client.post("/api/login", json={"password": "wrong"}, headers=HEADERS)

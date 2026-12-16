@@ -8,6 +8,8 @@
     <string name="idle_sub">LOBBYLOOP</string>
     <string name="idle_empty">当前没有到点的内容</string>
     <string name="idle_setup">请先填写店内服务器地址</string>
+    <string name="syncing">正在同步播放内容…</string>
+    <string name="sync_error">同步失败，将自动重试。请检查服务器地址、屏幕编号和访问令牌。</string>
     <string name="open_settings">设置服务器</string>
     <string name="offline">连不上服务器，继续播放已缓存的内容</string>
     <string name="clock_skew">电视时间和服务器相差超过 3 分钟，排期可能不准。请打开自动对时。</string>

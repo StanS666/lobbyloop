@@ -43,7 +43,7 @@ def login(password: str, ip: str) -> str:
     if _too_many(ip):
         raise HTTPException(status_code=429, detail="尝试次数过多，请十分钟后再试")
     expected = settings.admin_password
-    if not expected or not hmac.compare_digest(password or "", expected):
+    if not expected or not hmac.compare_digest(password.encode(), expected.encode()):
         _record_failure(ip)
         raise HTTPException(status_code=401, detail="密码不正确")
     return create_session(settings.session_days)
@@ -91,5 +91,5 @@ def require_tv(request: Request) -> None:
     if not expected:
         return
     provided = request.headers.get("x-tv-token", "") or request.query_params.get("token", "")
-    if not hmac.compare_digest(provided, expected):
+    if not hmac.compare_digest(provided.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="播放器令牌不正确")

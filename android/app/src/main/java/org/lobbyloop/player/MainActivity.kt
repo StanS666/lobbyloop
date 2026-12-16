@@ -17,6 +17,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -31,6 +32,7 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,6 +76,12 @@ class MainActivity : AppCompatActivity() {
     private var skewAnnounced = false
     private var upCount = 0
     private var lastUp = 0L
+    private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) {
+            if (playlist == null) showIdle(getString(R.string.syncing), showButton = false)
+            startSync()
+        }
+    }
 
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -235,7 +243,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openSettings() {
-        startActivity(android.content.Intent(this, SettingsActivity::class.java))
+        settings.launch(Intent(this, SettingsActivity::class.java))
     }
 
     private fun startSync() {
@@ -254,8 +262,9 @@ class MainActivity : AppCompatActivity() {
                     try {
                         val api = ApiClient(prefs.serverUrl, prefs.token)
                         val body = api.syncBody(prefs.screenId)
-                        cache.savePlaylist(body)
+                        ensureActive()
                         val parsed = parseSync(body)
+                        cache.savePlaylist(body)
                         withContext(Dispatchers.Main) { onPlaylist(parsed, fromCache = false) }
                         runCatching { sendHeartbeat(api, parsed) }
                         runCatching { api.downloadMissingSafe(parsed) }
@@ -327,7 +336,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onSyncFailed() {
-        val cached = playlist ?: return
+        val cached = playlist
+        if (cached == null) {
+            showIdle(getString(R.string.sync_error), showButton = true)
+            return
+        }
         applyPower(PlaylistPolicy.offlineMode(cached))
         if (!offlineAnnounced && powerMode == "play") {
             offlineAnnounced = true

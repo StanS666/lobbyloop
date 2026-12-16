@@ -53,6 +53,7 @@ class SettingsActivity : AppCompatActivity() {
             prefs.serverUrl = url
             prefs.screenId = screenId
             prefs.token = token.text.toString().trim()
+            setResult(RESULT_OK)
             finish()
         }
         findViewById<Button>(R.id.admin).setOnClickListener {
