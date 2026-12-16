@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="focus_stroke">#FFFFFF</color>
+    <color name="brand_orange">#E24A1B</color>
+    <color name="brand_orange_hot">#FF6A3A</color>
+</resources>

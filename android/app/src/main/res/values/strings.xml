@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">循环展播</string>
+    <string name="notif_channel">播放服务</string>
+    <string name="notif_title">循环展播</string>
+    <string name="notif_text">门店屏幕播放中</string>
+    <string name="idle_title">循环展播</string>
+    <string name="idle_sub">LOBBYLOOP</string>
+    <string name="idle_empty">当前没有到点的内容</string>
+    <string name="idle_setup">请先填写店内服务器地址</string>
+    <string name="open_settings">设置服务器</string>
+    <string name="offline">连不上服务器，继续播放已缓存的内容</string>
+    <string name="clock_skew">电视时间和服务器相差超过 3 分钟，排期可能不准。请打开自动对时。</string>
+    <string name="skip_bad">这条内容无法播放，已跳过</string>
+    <string name="settings_title">播放器设置</string>
+    <string name="settings_help">遥控器按菜单键，或在 2 秒内连按上方向键五次，可以再打开本页。第一次安装时，焦点会停在下面的按钮上。</string>
+    <string name="server_label">服务器地址</string>
+    <string name="server_hint">http://192.0.2.20:8780</string>
+    <string name="server_lan_note">请填写电视能访问的服务器地址和端口。示例地址仅用于说明。</string>
+    <string name="screen_label">屏幕编号</string>
+    <string name="screen_hint">main</string>
+    <string name="token_label">访问令牌（服务器没设就留空）</string>
+    <string name="save">保存并返回</string>
+    <string name="test_connection">测试连接</string>
+    <string name="connected">已连上，这条屏幕有 %1$d 条内容</string>
+    <string name="admin_button">启用设备管理员（用于本机息屏）</string>
+    <string name="admin_reason">允许循环展播在到点时关闭屏幕。把电视从深度待机叫起来，仍然要靠服务器或遥控器。</string>
+    <string name="admin_on">设备管理员已启用</string>
+    <string name="admin_off">尚未启用。到点关屏仍以网络 ADB 为准。</string>
+    <string name="admin_unsupported">这台澎湃 OS 电视不提供设备管理员，按钮已隐藏。到点关屏用网络 ADB；唤醒后由店内服务器打开本应用。不要停用系统桌面。</string>
+    <string name="launcher_help">澎湃 OS 不能把本应用设成默认桌面。不要停用系统桌面 com.mitv.tvhome，否则电视可能黑屏。开机后由服务器通过小米局域网接口把「循环展播」拉到前台。若应用启动管理里有自启动，允许它即可。</string>
+    <string name="clear_cache">清除已缓存的素材</string>
+    <string name="cache_cleared">缓存已清除，返回后会重新下载</string>
+    <string name="version_line">版本 %1$s</string>
+    <string name="bad_url">地址需要以 http:// 或 https:// 开头，例如 http://192.0.2.20:8780</string>
+    <string name="bad_screen">屏幕编号只能用小写字母、数字和短横线，例如 main</string>
+    <string name="testing">正在连接…</string>
+</resources>

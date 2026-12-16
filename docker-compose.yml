@@ -1,0 +1,33 @@
+services:
+  signage:
+    build: ./backend
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${HOST_PORT:-8780}:8780"
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      TV_API_TOKEN: ${TV_API_TOKEN:?Set TV_API_TOKEN in .env}
+      TZ: ${TZ:-Asia/Shanghai}
+      DATA_DIR: /data
+      MEDIA_DIR: /data/media
+      DB_PATH: /data/signage.db
+      PORT: "8780"
+      HOST: 0.0.0.0
+      HOME: /data
+    volumes:
+      - lobbyloop-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8780/api/health')",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  lobbyloop-data:
